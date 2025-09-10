@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Interactive Circle — 1920x1080 Ready (Quiz Enabled)</title>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --panel: #fff;
+        --text: #111827;
+        --accent: #2563eb;
+        --muted: #6b7280;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: system-ui, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .wrap {
+        display: flex;
+        width: 100vw;
+        height: 100vh;
+        padding: 24px;
+        gap: 28px;
+        align-items: center;
+      }
+      .left {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* Right-aligned buttons container */
+      .right .buttons {
+        display: flex;
+        flex-direction: column; /* keep stacked vertically */
+        gap: 10px;
+        margin-top: -3px;
+        margin-bottom: 50px;
+        align-items: flex-end; /* push all buttons to the right */
+      }
+
+      /* Make it adapt on small screens (like mobile) */
+      @media (max-width: 600px) {
+        .right {
+          width: 100%; /* take full width on mobile */
+          padding: 12px;
+        }
+
+        .right .buttons {
+          width: 100%;
+          align-items: stretch; /* buttons take full width on small screens */
+        }
+
+        .btn {
+          width: 100%; /* fit text fully on small screens */
+          font-size: 14px; /* optional smaller font */
+          padding: 10px;
+        }
+      }
+      .right {
+        width: 480px;
+        background: var(--panel);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 -5px;
+      }
+      p.hint {
+        margin: 0;
+        color: var(--muted);
+      }
+      .btn {
+        background: linear-gradient(180deg, #2563eb, #1f4fc2);
+        color: #fff;
+        border: none;
+        width: 440px;
+        text-align: center;
+        border-radius: 12px;
+        padding: 10px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
+        transition: transform 0.08s;
+        text-align: left;
+      }
+      .btn:hover {
+        transform: translateY(-3px);
+      }
+      .btn.active {
+        outline: 4px solid rgba(37, 99, 235, 0.18);
+        background: linear-gradient(180deg, #2b6be8, #1b4fc2);
+      }
+      .btn2 {
+        background: linear-gradient(180deg, #2563eb, #1f4fc2);
+        color: #fff;
+        border: none;
+        width: fit-content;
+        text-align: center;
+        border-radius: 12px;
+        padding: 10px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
+        transition: transform 0.08s;
+        text-align: left;
+      }
+      svg {
+        width: calc(100vw - 604px);
+        max-height: calc(100vh - 48px);
+        height: auto;
+        display: block;
+      }
+      .shape {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: stroke-width 0.18s, stroke-opacity 0.18s, filter 0.18s,
+          fill-opacity 0.18s;
+        stroke-opacity: 0.22;
+        fill-opacity: 0.06;
+      }
+      .shape.active {
+        stroke-opacity: 1;
+        stroke-width: 14;
+        filter: drop-shadow(0 0 18px rgba(37, 99, 235, 0.35));
+        fill-opacity: 0.14;
+      }
+      .thin {
+        stroke-width: 8;
+      }
+      .label {
+        font-weight: 800;
+        font-size: 26px;
+        paint-order: stroke;
+        stroke: #fff;
+        stroke-width: 6px;
+        fill: #111827;
+        pointer-events: none;
+      }
+      .label.always-visible {
+        opacity: 1;
+        fill: #111827;
+      }
+      .pt {
+        fill: #111827;
+        stroke: #fff;
+        stroke-width: 4;
+      }
+      footer {
+        position: absolute;
+        left: 24px;
+        bottom: 18px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      /* definition box (learn mode) */
+      #definition-box {
+        margin-top: -35px;
+        margin-right: 150p;
+        padding: 16px;
+        border-radius: 12px;
+        background: #111827;
+        color: #fff;
+        min-height: 194px;
+        font-size: 20px;
+        line-height: 1.18;
+        display: flex;
+        align-items: center;
+      }
+      #definition-box .title {
+        font-weight: 900;
+        font-size: 22px;
+        display: block;
+      }
+      #definition-box .desc {
+        font-weight: 600;
+        font-size: 20px;
+      }
+      /* quiz controls */
+      .quiz-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .mcq {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .choice {
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 12px;
+        font-weight: 700;
+        font-size: 18px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .choice.correct {
+        background: #dcfce7;
+        border-color: #34d399;
+      }
+      .choice.wrong {
+        background: #fee2e2;
+        border-color: #f87171;
+      }
+      .status {
+        font-weight: 800;
+        font-size: 18px;
+      }
+      .score {
+        font-weight: 800;
+        font-size: 16px;
+        color: var(--muted);
+      }
+      .smallmuted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="left">
+        <svg
+          id="svg"
+          viewBox="0 0 1200 1200"
+          role="img"
+          aria-label="Interactive circle diagram"
+        >
+          <circle
+            id="circum"
+            cx="600"
+            cy="600"
+            r="480"
+            class="shape thin"
+            stroke="#374151"
+            fill="none"
+          />
+          <line id="radius-line" class="shape thin" stroke="#2563eb" />
+          <line id="diameter-line" class="shape thin" stroke="#16a34a" />
+          <line id="chord-line" class="shape thin" stroke="#d97706" />
+          <path id="arc-path" class="shape thin" stroke="#dc2626" fill="none" />
+          <path
+            id="semicircle-path"
+            class="shape thin"
+            stroke="#7c3aed"
+            fill="none"
+          />
+          <path
+            id="minor-arc-path"
+            class="shape thin"
+            stroke="#10b981"
+            fill="none"
+          />
+          <path
+            id="major-arc-path"
+            class="shape thin"
+            stroke="#f59e0b"
+            fill="none"
+          />
+          <line id="central-line1" class="shape thin" stroke="#2563eb" />
+          <line id="central-line2" class="shape thin" stroke="#2563eb" />
+          <path
+            id="central-arc"
+            class="shape thin"
+            stroke="#2563eb"
+            fill="none"
+          />
+          <line id="inscribed-line1" class="shape thin" stroke="#dc2626" />
+          <line id="inscribed-line2" class="shape thin" stroke="#dc2626" />
+          <path
+            id="inscribed-arc"
+            class="shape thin"
+            stroke="#dc2626"
+            fill="none"
+          />
+          <circle id="ptA" class="pt" r="8" cx="0" cy="0"></circle>
+          <circle id="ptB" class="pt" r="8" cx="0" cy="0"></circle>
+          <text
+            id="label-circum"
+            class="label always-visible"
+            x="600"
+            y="80"
+            text-anchor="middle"
+          >
+            Circumference
+          </text>
+          <text id="label-radius" class="label always-visible">Radius</text>
+          <text id="label-diameter" class="label always-visible">Diameter</text>
+          <text id="label-chord" class="label always-visible">Chord</text>
+          <text id="label-arc" class="label always-visible">Arc</text>
+          <text id="label-central" class="label always-visible">
+            Central Angle
+          </text>
+          <text id="label-inscribed" class="label always-visible">
+            Inscribed Angle
+          </text>
+          <text id="labelA" class="label always-visible" font-size="20px">
+            A
+          </text>
+          <text id="labelB" class="label always-visible" font-size="20px">
+            B
+          </text>
+          <text id="labelI" class="label always-visible" font-size="20px">
+            I
+          </text>
+        </svg>
+      </div>
+
+      <div class="right" role="region" aria-label="controls">
+        <h1>Circle Terms — Learn & Quiz</h1>
+        <p class="smallmuted">
+          Use Learn Mode to explain terms. Press <strong>Start Quiz</strong> to
+          begin endless practice.
+        </p>
+
+        <div id="learn-controls">
+          <div class="buttons">
+            <button class="btn" data-target="circum">Circumference</button>
+            <button class="btn" data-target="radius">Radius</button>
+            <button class="btn" data-target="diameter">Diameter</button>
+            <button class="btn" data-target="chord">Chord</button>
+            <button class="btn" data-target="semicircle">Semicircle</button>
+            <button class="btn" data-target="minor-arc">Minor Arc</button>
+            <button class="btn" data-target="major-arc">Major Arc</button>
+            <button class="btn" data-target="central-angle">
+              Central Angle
+            </button>
+            <button class="btn" data-target="inscribed-angle">
+              Inscribed Angle
+            </button>
+          </div>
+
+          <div id="definition-box">
+            <div>
+              <span class="title">Tip</span
+              ><span class="desc"
+                >Click a term to show its definition. Use Shift+click to
+                compare.</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div id="quiz-controls" style="display: none" class="quiz-controls">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            <div class="score" id="scoreDisplay">Q: 0 • Score: 0</div>
+            <div>
+              <button id="nextBtn" class="btn2">Next</button>
+              <button id="exitQuizBtn" class="btn2">Exit Quiz</button>
+            </div>
+          </div>
+
+          <div id="status" class="status">Question will appear here.</div>
+          <div id="mcq" class="mcq"></div>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 6px">
+          <button id="startQuizBtn" class="btn">Start Quiz (Endless)</button>
+          <button id="shuffleDiagramBtn" class="btn">Randomize Points</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Designed for small classroom TVs — high-contrast text and large buttons
+    </footer>
+
+    <script>
+      // geometry helpers
+      const cx = 600,
+        cy = 600,
+        r = 480;
+      const center = { x: cx, y: cy };
+      const rand = (min, max) => Math.random() * (max - min) + min;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const normDiff = (a, b) =>
+        (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+
+      // elements
+      const elements = {
+        circum: document.getElementById("circum"),
+        radiusLine: document.getElementById("radius-line"),
+        diameterLine: document.getElementById("diameter-line"),
+        chordLine: document.getElementById("chord-line"),
+        arcPath: document.getElementById("arc-path"),
+        semiPath: document.getElementById("semicircle-path"),
+        minorArc: document.getElementById("minor-arc-path"),
+        majorArc: document.getElementById("major-arc-path"),
+        centralLine1: document.getElementById("central-line1"),
+        centralLine2: document.getElementById("central-line2"),
+        centralArc: document.getElementById("central-arc"),
+        ins1: document.getElementById("inscribed-line1"),
+        ins2: document.getElementById("inscribed-line2"),
+        insArc: document.getElementById("inscribed-arc"),
+      };
+
+      // UI
+      const btns = document.querySelectorAll("#learn-controls .btn");
+      const definitionBox = document.getElementById("definition-box");
+      const startQuizBtn = document.getElementById("startQuizBtn");
+      const exitQuizBtn = document.getElementById("exitQuizBtn");
+      const quizControls = document.getElementById("quiz-controls");
+      const learnControls = document.getElementById("learn-controls");
+      const mcq = document.getElementById("mcq");
+      const status = document.getElementById("status");
+      const nextBtn = document.getElementById("nextBtn");
+      const scoreDisplay = document.getElementById("scoreDisplay");
+      const shuffleDiagramBtn = document.getElementById("shuffleDiagramBtn");
+
+      // definition data (student-friendly)
+      const definitions = {
+        circum: {
+          title: "Circumference",
+          text: "The distance all the way around the circle.",
+        },
+        radius: {
+          title: "Radius",
+          text: "A straight line from the center to any point on the circle.",
+        },
+        diameter: {
+          title: "Diameter",
+          text: "A line through the center connecting two opposite points (2 × radius).",
+        },
+        chord: {
+          title: "Chord",
+          text: "A straight segment joining two points on the circle.",
+        },
+        arc: {
+          title: "Arc (minor)",
+          text: "The shorter curved part of the circle between two points.",
+        },
+        semicircle: {
+          title: "Semicircle",
+          text: "Half of the circle; endpoints lie on a diameter.",
+        },
+        "minor-arc": {
+          title: "Minor Arc",
+          text: "The shorter curved path between two points on the circle.",
+        },
+        "major-arc": {
+          title: "Major Arc",
+          text: "The longer curved path between two points on the circle.",
+        },
+        "central-angle": {
+          title: "Central Angle",
+          text: "An angle with vertex at the center that opens to an arc.",
+        },
+        "inscribed-angle": {
+          title: "Inscribed Angle",
+          text: "An angle with vertex on the circle that opens to an arc.",
+        },
+      };
+
+      const partKeys = [
+        "circum",
+        "radius",
+        "diameter",
+        "chord",
+        "arc",
+        "semicircle",
+        "minor-arc",
+        "major-arc",
+        "central-angle",
+        "inscribed-angle",
+      ];
+
+      // state for quiz
+      let quizActive = false;
+      let qCount = 0;
+      let score = 0;
+      let currentAnswer = null;
+      let currentHighlighted = null;
+
+      // angles storage
+      let angleA = toRad(-35);
+      let angleB = toRad(55);
+      let angleI = toRad(160);
+
+      // set diagram points and paths
+      function computePoints() {
+        const ax = center.x + r * Math.cos(angleA);
+        const ay = center.y + r * Math.sin(angleA);
+        const bx = center.x + r * Math.cos(angleB);
+        const by = center.y + r * Math.sin(angleB);
+        const ix = center.x + r * Math.cos(angleI);
+        const iy = center.y + r * Math.sin(angleI);
+        // points
+        document.getElementById("ptA").setAttribute("cx", ax);
+        document.getElementById("ptA").setAttribute("cy", ay);
+        document.getElementById("labelA").setAttribute("x", ax + 18);
+        document.getElementById("labelA").setAttribute("y", ay - 12);
+        document.getElementById("labelB").setAttribute("x", bx + 18);
+        document.getElementById("labelB").setAttribute("y", by - 12);
+        document.getElementById("labelI").setAttribute("x", ix + 18);
+        document.getElementById("labelI").setAttribute("y", iy - 12);
+        // radius (center->B)
+        elements.radiusLine.setAttribute("x1", center.x);
+        elements.radiusLine.setAttribute("y1", center.y);
+        elements.radiusLine.setAttribute("x2", bx);
+        elements.radiusLine.setAttribute("y2", by);
+        // diameter horizontal
+        elements.diameterLine.setAttribute("x1", center.x - r);
+        elements.diameterLine.setAttribute("y1", center.y);
+        elements.diameterLine.setAttribute("x2", center.x + r);
+        elements.diameterLine.setAttribute("y2", center.y);
+        // chord AB
+        elements.chordLine.setAttribute("x1", ax);
+        elements.chordLine.setAttribute("y1", ay);
+        elements.chordLine.setAttribute("x2", bx);
+        elements.chordLine.setAttribute("y2", by);
+        // arc minor/major AB
+        const deltaAB = normDiff(angleA, angleB);
+        const minorSweep = deltaAB <= Math.PI ? 1 : 0; // if ccw from A->B is minor, sweep=1
+        elements.arcPath.setAttribute(
+          "d",
+          `M ${ax} ${ay} A ${r} ${r} 0 0 ${minorSweep} ${bx} ${by}`
+        );
+        elements.minorArc.setAttribute(
+          "d",
+          `M ${ax} ${ay} A ${r} ${r} 0 0 ${minorSweep} ${bx} ${by}`
+        );
+        const majorLarge = 1;
+        const majorSweep = deltaAB <= Math.PI ? 0 : 1; // opposite orientation
+        elements.majorArc.setAttribute(
+          "d",
+          `M ${ax} ${ay} A ${r} ${r} 0 ${majorLarge} ${majorSweep} ${bx} ${by}`
+        );
+        // semicircle top
+        elements.semiPath.setAttribute(
+          "d",
+          `M ${center.x - r} ${center.y} A ${r} ${r} 0 0 0 ${center.x + r} ${
+            center.y
+          }`
+        );
+        // central lines
+        elements.centralLine1.setAttribute("x1", center.x);
+        elements.centralLine1.setAttribute("y1", center.y);
+        elements.centralLine1.setAttribute("x2", ax);
+        elements.centralLine1.setAttribute("y2", ay);
+        elements.centralLine2.setAttribute("x1", center.x);
+        elements.centralLine2.setAttribute("y1", center.y);
+        elements.centralLine2.setAttribute("x2", bx);
+        elements.centralLine2.setAttribute("y2", by);
+        const smallR = Math.min(140, r * 0.25);
+        const cStartX = center.x + smallR * Math.cos(angleA);
+        const cStartY = center.y + smallR * Math.sin(angleA);
+        const cEndX = center.x + smallR * Math.cos(angleB);
+        const cEndY = center.y + smallR * Math.sin(angleB);
+        const sweepC = deltaAB <= Math.PI ? 1 : 0;
+        elements.centralArc.setAttribute(
+          "d",
+          `M ${cStartX} ${cStartY} A ${smallR} ${smallR} 0 0 ${sweepC} ${cEndX} ${cEndY}`
+        );
+        // inscribed lines & arc (vertex at I)
+        elements.ins1.setAttribute("x1", ix);
+        elements.ins1.setAttribute("y1", iy);
+        elements.ins1.setAttribute("x2", ax);
+        elements.ins1.setAttribute("y2", ay);
+        elements.ins2.setAttribute("x1", ix);
+        elements.ins2.setAttribute("y1", iy);
+        elements.ins2.setAttribute("x2", bx);
+        elements.ins2.setAttribute("y2", by);
+        const thetaA = Math.atan2(ay - iy, ax - ix);
+        const thetaB = Math.atan2(by - iy, bx - ix);
+        const deltaI = normDiff(thetaA, thetaB);
+        const sweepI = deltaI <= Math.PI ? 1 : 0;
+        const smallRi = Math.min(100, r * 0.18);
+        const startXi = ix + smallRi * Math.cos(thetaA);
+        const startYi = iy + smallRi * Math.sin(thetaA);
+        const endXi = ix + smallRi * Math.cos(thetaB);
+        const endYi = iy + smallRi * Math.sin(thetaB);
+        elements.insArc.setAttribute(
+          "d",
+          `M ${startXi} ${startYi} A ${smallRi} ${smallRi} 0 0 ${sweepI} ${endXi} ${endYi}`
+        );
+      }
+
+      // high-level: clear all highlights
+      function clearHighlights() {
+        document
+          .querySelectorAll(".shape")
+          .forEach((s) => s.classList.remove("active"));
+      }
+
+      // randomize A/B/I positions (keep them distinct and visually good)
+      function randomizePoints() {
+        // ensure points are not too close; pick angles with separation
+        let a = toRad(rand(-160, 160));
+        let b = toRad(rand(-160, 160));
+        while (Math.abs(normDiff(a, b)) < 0.4) b = toRad(rand(-160, 160));
+        let i = toRad(rand(-160, 160));
+        while (Math.abs(normDiff(i, a)) < 0.4 || Math.abs(normDiff(i, b)) < 0.4)
+          i = toRad(rand(-160, 160));
+        angleA = a;
+        angleB = b;
+        angleI = i;
+        computePoints();
+      }
+
+      // pick a random part to highlight
+      function pickRandomPart() {
+        const keys = partKeys.slice();
+        // optionally bias away from circumference as it's less obvious
+        const choice = keys[Math.floor(Math.random() * keys.length)];
+        return choice;
+      }
+
+      function highlightPart(key) {
+        clearHighlights();
+        currentHighlighted = key;
+        switch (key) {
+          case "circum":
+            elements.circum.classList.add("active");
+            break;
+          case "radius":
+            elements.radiusLine.classList.add("active");
+            break;
+          case "diameter":
+            elements.diameterLine.classList.add("active");
+            break;
+          case "chord":
+            elements.chordLine.classList.add("active");
+            break;
+          case "arc":
+            elements.arcPath.classList.add("active");
+            break;
+          case "semicircle":
+            elements.semiPath.classList.add("active");
+            break;
+          case "minor-arc":
+            elements.minorArc.classList.add("active");
+            break;
+          case "major-arc":
+            elements.majorArc.classList.add("active");
+            break;
+          case "central-angle":
+            elements.centralLine1.classList.add("active");
+            elements.centralLine2.classList.add("active");
+            elements.centralArc.classList.add("active");
+            break;
+          case "inscribed-angle":
+            elements.ins1.classList.add("active");
+            elements.ins2.classList.add("active");
+            elements.insArc.classList.add("active");
+            break;
+        }
+      }
+
+      // MCQ generation
+      function makeChoices(correctKey) {
+        const wrong = partKeys.filter((k) => k !== correctKey);
+        // pick 3 random wrong answers
+        const choices = [];
+        while (choices.length < 3) {
+          const pick = wrong[Math.floor(Math.random() * wrong.length)];
+          if (!choices.includes(pick)) choices.push(pick);
+        }
+        choices.push(correctKey);
+        // shuffle
+        for (let i = choices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [choices[i], choices[j]] = [choices[j], choices[i]];
+        }
+        return choices;
+      }
+
+      function renderQuestion() {
+        // randomize small diagram jitter to make questions less repetitive
+        randomizePoints();
+        const part = pickRandomPart();
+        currentAnswer = part;
+        qCount++;
+        highlightPart(part);
+        // build MCQ
+        const opts = makeChoices(part);
+        mcq.innerHTML = "";
+        opts.forEach((opt) => {
+          const el = document.createElement("button");
+          el.className = "choice";
+          el.textContent = definitions[opt].title;
+          el.dataset.key = opt;
+          el.addEventListener("click", onChoice);
+          mcq.appendChild(el);
+        });
+        status.textContent = `Identify the highlighted part:`;
+        scoreDisplay.textContent = `Q: ${qCount} • Score: ${score}`;
+        // if teacher wants to skip auto-answering, next disabled until answered? we'll keep Next available but it will move to next question
+      }
+
+      function onChoice(e) {
+        const key = e.currentTarget.dataset.key;
+        const buttons = Array.from(document.querySelectorAll(".choice"));
+        // disable further clicks
+        buttons.forEach((b) => (b.disabled = true));
+        if (key === currentAnswer) {
+          e.currentTarget.classList.add("correct");
+          score++;
+          status.textContent = "Correct!";
+        } else {
+          e.currentTarget.classList.add("wrong");
+          // highlight correct one
+          const correctBtn = buttons.find(
+            (b) => b.dataset.key === currentAnswer
+          );
+          if (correctBtn) correctBtn.classList.add("correct");
+          status.textContent = `Wrong — correct: ${definitions[currentAnswer].title}`;
+        }
+        scoreDisplay.textContent = `Q: ${qCount} • Score: ${score}`;
+      }
+
+      // controls wiring
+      btns.forEach((b) => {
+        b.addEventListener("click", () => {
+          if (quizActive) return; // disable learn-mode buttons in quiz
+          const k = b.dataset.target;
+          const targets =
+            {
+              circum: ["circum"],
+              radius: ["radius-line"],
+              diameter: ["diameter-line"],
+              chord: ["chord-line"],
+              arc: ["arc-path"],
+              semicircle: ["semicircle-path"],
+              "minor-arc": ["minor-arc-path"],
+              "major-arc": ["major-arc-path"],
+              "central-angle": [
+                "central-line1",
+                "central-line2",
+                "central-arc",
+              ],
+              "inscribed-angle": [
+                "inscribed-line1",
+                "inscribed-line2",
+                "inscribed-arc",
+              ],
+            }[k] || [];
+          const was = b.classList.contains("active");
+          if (!window._shiftHeld) {
+            document
+              .querySelectorAll(".shape")
+              .forEach((s) => s.classList.remove("active"));
+            btns.forEach((x) => x.classList.remove("active"));
+          }
+          if (was) {
+            targets.forEach((id) =>
+              document.getElementById(id).classList.remove("active")
+            );
+            b.classList.remove("active");
+            definitionBox.innerHTML = `<div><span class='title'>Tip</span><span class='desc'>Click a term to show its definition. Use Shift+click to compare.</span></div>`;
+          } else {
+            targets.forEach((id) =>
+              document.getElementById(id).classList.add("active")
+            );
+            b.classList.add("active");
+            const def = definitions[k];
+            definitionBox.innerHTML = `<div><span class='title'>${def.title}</span><span class='desc'>${def.text}</span></div>`;
+          }
+        });
+      });
+
+      // start quiz
+      startQuizBtn.addEventListener("click", () => {
+        quizActive = true;
+        qCount = 0;
+        score = 0;
+        currentAnswer = null;
+        learnControls.style.display = "none";
+        quizControls.style.display = "flex";
+        document.getElementById("definition-box").style.display = "none";
+        renderQuestion();
+      });
+
+      // next question (endless)
+      nextBtn.addEventListener("click", () => {
+        renderQuestion();
+      });
+
+      // exit quiz
+      exitQuizBtn.addEventListener("click", () => {
+        quizActive = false;
+        learnControls.style.display = "block";
+        quizControls.style.display = "none";
+        document.getElementById("definition-box").style.display = "block";
+        clearHighlights();
+        updateDefinitionBox();
+      });
+
+      // randomize diagram manually
+      shuffleDiagramBtn.addEventListener("click", () => {
+        randomizePoints();
+        clearHighlights();
+        updateDefinitionBox();
+      });
+
+      // definition helper (for learn mode initial)
+      function updateDefinitionBox() {
+        const activeButtons = Array.from(
+          document.querySelectorAll("#learn-controls .btn")
+        ).filter((b) => b.classList.contains("active"));
+        if (activeButtons.length === 0) {
+          definitionBox.innerHTML = `<div><span class='title'>Tip</span><span class='desc'>Click a term to show its definition. Use Shift+click to compare.</span></div>`;
+          return;
+        }
+        if (activeButtons.length === 1) {
+          const k = activeButtons[0].dataset.target;
+          const def = definitions[k];
+          definitionBox.innerHTML = `<div><span class='title'>${def.title}</span><span class='desc'>${def.text}</span></div>`;
+          return;
+        }
+        // multiple
+        const ul = document.createElement("ul");
+        activeButtons.forEach((b) => {
+          const def = definitions[b.dataset.target];
+          const li = document.createElement("li");
+          li.innerHTML = `<strong>${def.title}:</strong> ${def.text}`;
+          ul.appendChild(li);
+        });
+        definitionBox.innerHTML = "";
+        definitionBox.appendChild(ul);
+      }
+
+      // shift tracking for learn mode
+      window._shiftHeld = false;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Shift") window._shiftHeld = true;
+      });
+      document.addEventListener("keyup", (e) => {
+        if (e.key === "Shift") window._shiftHeld = false;
+      });
+
+      // initial compute
+      computePoints();
+      updateDefinitionBox();
+
+      // accessibility: keyboard activation for start/next
+      startQuizBtn.tabIndex = 0;
+      nextBtn.tabIndex = 0;
+      exitQuizBtn.tabIndex = 0;
+      shuffleDiagramBtn.tabIndex = 0;
+      startQuizBtn.addEventListener("keyup", (e) => {
+        if (e.key === "Enter" || e.key === " ") startQuizBtn.click();
+      });
+      nextBtn.addEventListener("keyup", (e) => {
+        if (e.key === "Enter" || e.key === " ") nextBtn.click();
+      });
+      exitQuizBtn.addEventListener("keyup", (e) => {
+        if (e.key === "Enter" || e.key === " ") exitQuizBtn.click();
+      });
+    </script>
+  </body>
+</html>
